@@ -1,0 +1,78 @@
+/* Shared responsive rules for every application page and dialog. */
+:root {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+.page-content {
+  padding: 1rem;
+}
+
+.page-content > .flex.items-center.justify-between {
+  gap: 1rem;
+}
+
+main table {
+  min-width: 40rem;
+}
+
+@media (min-width: 640px) {
+  .page-content {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-content {
+    padding: 2rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .page-content > .flex.items-center.justify-between {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .page-content > .flex.items-center.justify-between > button,
+  .page-content > .flex.items-center.justify-between > a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .fixed.inset-0 {
+    padding: 1rem;
+  }
+
+  .fixed.inset-0 > .max-w-sm,
+  .fixed.inset-0 > .max-w-md,
+  .fixed.inset-0 > .max-w-xl,
+  .fixed.inset-0 > .max-w-2xl,
+  .fixed.inset-0 > .max-w-3xl,
+  .fixed.inset-0 > .max-w-4xl,
+  .fixed.inset-0 > .max-w-5xl {
+    max-height: calc(100dvh - 2rem);
+  }
+
+  .fixed.inset-0 .p-6 {
+    padding: 1rem;
+  }
+
+  .fixed.inset-0 .p-8 {
+    padding: 1.5rem;
+  }
+
+  .fixed.inset-0 .grid-cols-2,
+  .fixed.inset-0 .grid-cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fixed.inset-0 .flex.justify-end {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+}

@@ -1,0 +1,328 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum SchemeStatus {
+  active
+  inactive
+  draft
+}
+
+enum SchemeLevel {
+  pemula
+  menengah
+  mahir
+}
+
+enum ContentStatus {
+  draft
+  published
+  archived
+}
+
+enum MaterialType {
+  video
+  document
+  quiz
+}
+
+enum ParticipantStatus {
+  active
+  completed
+  dropped
+}
+
+enum CertificateStatus {
+  pending
+  issued
+  revoked
+}
+
+enum TrainingStatus {
+  scheduled
+  ongoing
+  completed
+  cancelled
+}
+
+model Scheme {
+  id                 String        @id @db.VarChar(50)
+  name               String        @db.VarChar(255)
+  thumbnail          String?       @db.VarChar(255)
+  description        String?       @db.Text
+  competencies       Json?
+  duration           Int?          @default(3) // Duration in months
+  level              SchemeLevel?  @default(pemula)
+  participants_count Int?          @default(0)
+  status             SchemeStatus? @default(active)
+  available          Boolean?      @default(true)
+  created_at         DateTime?     @default(now()) @db.Timestamp(0)
+  updated_at         DateTime?     @default(now()) @db.Timestamp(0)
+
+  sections     Section[]
+  participants Participant[]
+  certificates Certificate[]
+
+  @@map("schemes")
+}
+
+model Section {
+  id            Int       @id @default(autoincrement())
+  scheme_id     String    @db.VarChar(50)
+  topic_key     String?   @db.VarChar(100)
+  title         String    @db.VarChar(255)
+  modules_count Int?      @default(0)
+  order_num     Int
+  created_at    DateTime? @default(now()) @db.Timestamp(0)
+
+  scheme Scheme @relation(fields: [scheme_id], references: [id], onDelete: Cascade)
+
+  @@map("sections")
+}
+
+model Module {
+  id                String         @id @db.VarChar(100)
+  section_topic_key String?        @db.VarChar(100)
+  title             String         @db.VarChar(255)
+  description       String?        @db.Text
+  duration          Int?           @default(30) // Duration in minutes
+  status            ContentStatus? @default(draft)
+  has_quiz          Boolean?       @default(false)
+  order_num         Int
+  created_at        DateTime?      @default(now()) @db.Timestamp(0)
+
+  materials Material[]
+
+  @@map("modules")
+}
+
+model Material {
+  id          Int            @id @default(autoincrement())
+  module_id   String         @db.VarChar(100)
+  name        String         @db.VarChar(255)
+  type        MaterialType
+  url         String?        @db.Text
+  instructor  String?        @db.VarChar(255)
+  size        String?        @db.VarChar(50)
+  duration    Int? // Duration in minutes/seconds
+  pages       Int?
+  status      ContentStatus? @default(published)
+  upload_date DateTime?      @db.Date
+  created_at  DateTime?      @default(now()) @db.Timestamp(0)
+
+  module  Module @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  quizzes Quiz[]
+
+  @@map("materials")
+}
+
+model Quiz {
+  id          Int       @id @default(autoincrement())
+  material_id Int
+  title       String    @db.VarChar(255)
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+
+  material  Material   @relation(fields: [material_id], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@map("quizzes")
+}
+
+model Question {
+  id                   Int       @id @default(autoincrement())
+  quiz_id              Int
+  question             String    @db.Text
+  options              Json
+  correct_answer_index Int
+  created_at           DateTime? @default(now()) @db.Timestamp(0)
+
+  quiz Quiz @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+
+  @@map("questions")
+}
+
+model Participant {
+  id         Int                @id @default(autoincrement())
+  name       String             @db.VarChar(255)
+  email      String             @unique @db.VarChar(255)
+  password   String?            @db.VarChar(255)
+  phone      String?            @db.VarChar(50)
+  scheme_id  String?            @db.VarChar(50)
+  status     ParticipantStatus? @default(active)
+  progress   Int?               @default(0)
+  join_date  DateTime?          @db.Date
+  avatar     String?            @db.VarChar(255)
+  gender     String?            @db.VarChar(20)
+  address    String?            @db.Text
+  domicile   String?            @db.Text
+  created_at DateTime?          @default(now()) @db.Timestamp(0)
+
+  scheme       Scheme?       @relation(fields: [scheme_id], references: [id], onDelete: SetNull)
+  certificates Certificate[]
+
+  educations     ParticipantEducation[]
+  trainings      ParticipantTraining[]
+  certifications ParticipantCertification[]
+  experiences    ParticipantExperience[]
+  skills         ParticipantSkill[]
+  achievements   ParticipantAchievement[]
+  languages      ParticipantLanguage[]
+
+  @@map("participants")
+}
+
+model Certificate {
+  id                 Int                @id @default(autoincrement())
+  participant_id     Int
+  scheme_id          String             @db.VarChar(50)
+  issue_date         DateTime?          @db.Date
+  certificate_number String?            @unique @db.VarChar(100)
+  status             CertificateStatus? @default(pending)
+  created_at         DateTime?          @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+  scheme      Scheme      @relation(fields: [scheme_id], references: [id], onDelete: Cascade)
+
+  @@map("certificates")
+}
+
+model Training {
+  id                       Int             @id @default(autoincrement())
+  title                    String          @db.VarChar(255)
+  description              String?         @db.Text
+  scheme                   String?         @db.VarChar(255)
+  objectives               Json?
+  rules                    Json?
+  certificate_requirements Json?
+  training_date            DateTime        @db.Date
+  training_time            String          @db.VarChar(50)
+  instructor               String          @db.VarChar(255)
+  participants_limit       Int?            @default(0)
+  location                 String          @db.VarChar(255)
+  status                   TrainingStatus? @default(scheduled)
+  created_at               DateTime?       @default(now()) @db.Timestamp(0)
+
+  @@map("trainings")
+}
+
+model Admin {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  email      String    @unique @db.VarChar(255)
+  password   String    @db.VarChar(255)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+
+  @@map("admins")
+}
+
+model Mentor {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  email      String    @unique @db.VarChar(255)
+  password   String    @db.VarChar(255)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+
+  @@map("mentors")
+}
+
+enum Gender {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+model ParticipantEducation {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  level          String    @db.VarChar(50)
+  institution    String    @db.VarChar(255)
+  nim            String?   @db.VarChar(50)
+  graduation     String?   @db.VarChar(50)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_educations")
+}
+
+model ParticipantTraining {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  program        String    @db.VarChar(255)
+  institution    String    @db.VarChar(255)
+  major          String?   @db.VarChar(255)
+  year           String?   @db.VarChar(10)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_trainings")
+}
+
+model ParticipantCertification {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  program        String    @db.VarChar(255)
+  institution    String    @db.VarChar(255)
+  major          String?   @db.VarChar(255)
+  year           String?   @db.VarChar(10)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_certifications")
+}
+
+model ParticipantExperience {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  position       String    @db.VarChar(255)
+  company        String    @db.VarChar(255)
+  year           String?   @db.VarChar(50)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_experiences")
+}
+
+model ParticipantSkill {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  name           String    @db.VarChar(100)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_skills")
+}
+
+model ParticipantAchievement {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  name           String    @db.VarChar(255)
+  organizer      String    @db.VarChar(255)
+  date           String?   @db.VarChar(50)
+  year           String?   @db.VarChar(10)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_achievements")
+}
+
+model ParticipantLanguage {
+  id             Int       @id @default(autoincrement())
+  participant_id Int
+  language       String    @db.VarChar(100)
+  level          String    @db.VarChar(50)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  participant Participant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@map("participant_languages")
+}
